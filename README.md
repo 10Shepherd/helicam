@@ -52,8 +52,8 @@ Everything is in `config.lua`.
 | Setting                            | What it controls                                                       |
 | ---------------------------------- | ---------------------------------------------------------------------- |
 | `Config.HeliModels`                | Helicopter models the camera works in                                  |
-| `Config.HUD.DefaultDepartmentName` | Department name on the flight display                                  |
-| `Config.HUD.DepartmentNames`       | Department name per model and livery                                   |
+| `Config.HUD.DefaultDepartmentName` | Department name for a model not listed below it                        |
+| `Config.HUD.DepartmentNames`       | Department name per model, with optional per-livery overrides          |
 | `Config.DisableEventsWhileHelicam` | Local events triggered when the camera opens and closes, to hide a HUD |
 | `Config.Keybinds`                  | Default keys                                                           |
 

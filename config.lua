@@ -9,24 +9,35 @@ Config.HeliModels = {
 
 -- Text shown in the top corners of the screen while in the camera
 Config.HUD = {
-    -- Used when the model/livery isn't listed below
+    -- Used only for a helicopter model that is not listed below
     DefaultDepartmentName = "LOS SANTOS POLICE DEPARTMENT",
 
-    -- Department name per model and livery index. Each of the three helicopters above is a
-    -- single-department model with no liveries of its own, so GetVehicleLivery returns -1 for
-    -- them -- [0] is kept next to [-1] in case a livery is added to one later.
+    -- Department name per helicopter model. `name` is shown whatever livery the helicopter
+    -- turns out to be wearing, so the name follows the model even when the game reports a
+    -- livery index nobody expected. Do not key a department off a livery index unless the
+    -- model really does carry more than one department's markings: for one that does, add a
+    -- `liveries` table of livery index -> name beside `name` and a matching index wins.
     DepartmentNames = {
+        -- polmav.ytd holds two sign textures, polmav_sign_1 and polmav_sign_2, so the
+        -- model has two liveries: 0 is the police skin and 1 the fire one. `name` covers
+        -- a helicopter whose livery has not been set, where GetVehicleLivery reports -1.
         [joaat("polmav")] = {
-            [-1] = "LOS SANTOS POLICE DEPARTMENT",
-            [0] = "LOS SANTOS POLICE DEPARTMENT",
+            name = "LOS SANTOS POLICE DEPARTMENT",
+            liveries = {
+                [0] = "LOS SANTOS POLICE DEPARTMENT",
+                [1] = "SAN ANDREAS FIRE RESCUE",
+            },
         },
+        -- sheriffmav.ytd holds a single sign texture, so this one has nothing to switch
+        -- between and the model name is the whole story.
         [joaat("sheriffmav")] = {
-            [-1] = "LOS SANTOS SHERIFF'S DEPARTMENT",
-            [0] = "LOS SANTOS SHERIFF'S DEPARTMENT",
+            name = "LOS SANTOS SHERIFF'S DEPARTMENT",
         },
+        -- hwaymav.ytd holds hway_sign_1 and hway_sign_2, so this model has a second
+        -- livery as well. Give it a `liveries` table like polmav's above if livery 1 is
+        -- flown by anyone other than the Highway Patrol.
         [joaat("hwaymav")] = {
-            [-1] = "SAN ANDREAS HIGHWAY PATROL",
-            [0] = "SAN ANDREAS HIGHWAY PATROL",
+            name = "SAN ANDREAS HIGHWAY PATROL",
         },
     },
 }
