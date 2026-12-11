@@ -10,7 +10,7 @@ This file lists what this version changes relative to filo_helicam. It was
 written by comparing the files with filo_helicam 1.0.1, so treat it as a
 summary rather than a complete changelog.
 
-Last updated: 2026-11-21
+Last updated: 2026-11-29
 
 ## Summary
 
@@ -96,7 +96,8 @@ Last updated: 2026-11-21
 ## Added
 
 - **Flight display** in the top corners of the camera view: department name
-  (per model and livery, `Config.HUD`), location, speed in knots, heading,
+  (per model, with per-livery overrides, `Config.HUD`), location, speed in
+  knots, heading,
   altitude, date and time on the left; location, elevation and slant range of
   the point under the crosshair on the right, plus direction of travel, road,
   cross street and postal of a locked vehicle.
@@ -105,6 +106,10 @@ Last updated: 2026-11-21
   camera opens and closes, so another HUD can hide itself.
 - **Cleanup on resource stop**: the camera, vision modes and target flags
   are reset if the resource is stopped while in use.
+- **`helicam_dept`**, a client console command that prints the model hash,
+  both livery indices and the resolved department name of the helicopter
+  being sat in, for checking the display against
+  `Config.HUD.DepartmentNames`.
 - `README.md`, `knownlimitation.txt`, `.gitignore` and this file.
 
 ## Fixed
@@ -118,3 +123,13 @@ Last updated: 2026-11-21
 - Added a guard so a second helicopter thread cannot start when changing
   helicopters quickly.
 - Typo in the manifest description ("helicoper").
+- The department name fell back to `DefaultDepartmentName` whenever the
+  helicopter's model was listed but the livery index the game reported for it
+  was not, so a helicopter could show another department's name. The model
+  decides the name now and a livery index only overrides it. Liveries kept in
+  a mod kit (mod index 48), which `GetVehicleLivery` reports as `-1`, are read
+  as well.
+- Getting into a vehicle that is not one of `Config.HeliModels` left
+  `currentHeli` pointed at the helicopter flown before it, so its camera
+  keybinds stayed live and the camera could be opened on that helicopter from
+  another vehicle.

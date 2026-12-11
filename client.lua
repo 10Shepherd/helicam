@@ -203,14 +203,57 @@ local function GetLocationLabel(coords)
     return zone
 end
 
+-- The model decides the department; a livery index only overrides it. A model that is
+-- listed in Config.HUD.DepartmentNames never falls back to DefaultDepartmentName, so a
+-- livery index the config does not mention cannot make one helicopter wear another
+-- department's name.
 local function GetDepartmentName(heli)
-    local liveries = Config.HUD.DepartmentNames[GetEntityModel(heli)]
+    if not heli or heli == 0 or not DoesEntityExist(heli) then
+        return Config.HUD.DefaultDepartmentName
+    end
+
+    local entry = Config.HUD.DepartmentNames[GetEntityModel(heli)]
+    if not entry then
+        return Config.HUD.DefaultDepartmentName
+    end
+
+    -- `entry.liveries` holds the overrides. A flat table of livery index -> name with no
+    -- `name` in it is the older config shape and is still read the same way.
+    local liveries = entry.liveries or (entry.name == nil and entry)
+
     if liveries then
-        local name = liveries[GetVehicleLivery(heli)]
+        -- The carvariations livery, then the modkit livery (mod index 48) for a model that
+        -- keeps its skins there instead, where GetVehicleLivery reports -1.
+        local livery = GetVehicleLivery(heli)
+        if livery < 0 then
+            livery = GetVehicleMod(heli, 48)
+        end
+
+        local name = liveries[livery]
         if name then return name end
     end
-    return Config.HUD.DefaultDepartmentName
+
+    return entry.name or Config.HUD.DefaultDepartmentName
 end
+
+-- Prints what the game reports for the helicopter being sat in, so a department name that
+-- looks wrong on the display can be checked against config.lua. Console only, no side
+-- effects, safe to delete.
+RegisterCommand("helicam_dept", function()
+    local vehicle = cache.vehicle
+
+    if not vehicle then
+        print("[helicam] Not in a vehicle.")
+
+        return
+    end
+
+    local model = GetEntityModel(vehicle)
+
+    print(("[helicam] model hash %d, in Config.HeliModels: %s, GetVehicleLivery: %d, modkit livery: %d, name on display: %s")
+        :format(model, lib.table.contains(heliModels, model), GetVehicleLivery(vehicle),
+            GetVehicleMod(vehicle, 48), GetDepartmentName(vehicle)))
+end, false)
 
 local cardinalPoints = { "N", "NE", "E", "SE", "S", "SW", "W", "NW" }
 local function GetCardinalDirection(heading)
@@ -517,24 +560,37 @@ end
 --- No thread runs when the player is not in a recognised heli.
 ---=========================
 
-lib.onCache("vehicle", function(vehicle)
-    if not vehicle then
-        -- Left the vehicle. The server switches the spotlight off.
-        if helicam then helicam = false end
-        ClearTargetFlags()
-        target_vehicle = nil
-        target_plate = nil
-        helicamState.locked_on_vehicle = nil
-        currentHeli = nil
+-- Used both for leaving the seat and for sitting down in something that is not one of the
+-- helicopters in Config.HeliModels.
+local function LeftHelicopter()
+    if helicam then helicam = false end -- signals startHelicamLoop to exit
+    ClearTargetFlags()
+    target_vehicle = nil
+    target_plate = nil
+    helicamState.locked_on_vehicle = nil
+    currentHeli = nil
 
-		for _, keybind in ipairs(helicamKeybinds) do
-			keybind:disable(true)
-		end
+    for _, keybind in ipairs(helicamKeybinds) do
+        keybind:disable(true)
+    end
+end
+
+lib.onCache("vehicle", function(vehicle)
+    -- Left the vehicle. The server switches the spotlight off.
+    if not vehicle then
+        LeftHelicopter()
 
         return
     end
 
-    if not lib.table.contains(heliModels, GetEntityModel(vehicle)) then return end
+    -- Not one of our helicopters. Without clearing up here, currentHeli would stay pointed
+    -- at the helicopter flown before this one, so the camera, its keybinds and the
+    -- department name on the display would all still belong to that one.
+    if not lib.table.contains(heliModels, GetEntityModel(vehicle)) then
+        LeftHelicopter()
+
+        return
+    end
 
 	for _, keybind in ipairs(helicamKeybinds) do
 		keybind:disable(false)
