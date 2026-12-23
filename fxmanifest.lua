@@ -1,24 +1,24 @@
-fx_version "cerulean"
-game "gta5"
-lua54 "yes"
+fx_version 'cerulean'
+game 'gta5'
+lua54 'yes'
 
-name "helicam"
-original_author "ZeroFour04"
-author "helicam contributors (see README.md for credits)"
-description "A FiveM helicopter camera script"
-version "1.0.0"
+name 'helicam'
+original_author 'ZeroFour04'
+author 'helicam contributors (see README.md for credits)'
+description 'A FiveM helicopter camera script'
+version '1.0.0'
 
 shared_scripts {
-    "@ox_lib/init.lua",
-    "config.lua",
+    '@ox_lib/init.lua',
+    'config.lua',
 }
 
 server_scripts {
-    "server.lua",
+    'server.lua',
 }
 
 client_scripts {
-    "client.lua",
+    'client.lua',
 }
 
-dependency "ox_lib"
+dependency 'ox_lib'

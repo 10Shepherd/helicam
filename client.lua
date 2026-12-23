@@ -14,7 +14,7 @@ local speed_ud = 4.0 -- speed by which the camera pans up-down
 local maxtargetdistance = 700 -- max distance at which target lock is maintained
 local brightness = 1.0 -- default spotlight brightness
 local spotradius = 4.0 -- default manual spotlight radius
-local speed_measure = "Km/h" -- default unit to measure vehicle speed. Use either "Km/h" or "MPH".
+local speed_measure = 'Km/h' -- default unit to measure vehicle speed. Use either "Km/h" or "MPH".
 
 local heliModels = Config.HeliModels
 
@@ -38,18 +38,22 @@ local helicamState = { cam = nil, locked_on_vehicle = nil }
 
 -- Spotlight state bag on the helicopter, set by server.lua (fields are listed there)
 local function currentSpot()
-    if not currentHeli or not DoesEntityExist(currentHeli) then return nil end
+    if not currentHeli or not DoesEntityExist(currentHeli) then
+        return nil
+    end
     return Entity(currentHeli).state.helicamSpotlight
 end
 
 local function requestSpotlight(mode, paused)
     local netID, plate
-    if mode == "tracking" then
-        if not target_vehicle or not DoesEntityExist(target_vehicle) then return end
+    if mode == 'tracking' then
+        if not target_vehicle or not DoesEntityExist(target_vehicle) then
+            return
+        end
         netID = VehToNet(target_vehicle)
         plate = GetVehicleNumberPlateText(target_vehicle)
     end
-    TriggerServerEvent("helicam:setSpotlight", mode, brightness, spotradius, netID, plate, paused == true)
+    TriggerServerEvent('helicam:setSpotlight', mode, brightness, spotradius, netID, plate, paused == true)
 end
 
 local AIM_SEND_INTERVAL = 100 -- ms between manual spotlight aim updates sent to the server
@@ -58,20 +62,26 @@ local lastAimSent = 0
 local function adjustSpotlight(brightnessDelta, radiusDelta)
     local newBrightness = math.max(1.0, math.min(10.0, brightness + brightnessDelta))
     local newRadius = math.max(4.0, math.min(10.0, spotradius + radiusDelta))
-    if newBrightness == brightness and newRadius == spotradius then return end
+    if newBrightness == brightness and newRadius == spotradius then
+        return
+    end
 
     brightness, spotradius = newBrightness, newRadius
-    PlaySoundFrontend(-1, "SELECT", "HUD_FRONTEND_DEFAULT_SOUNDSET", false)
-    TriggerServerEvent("helicam:spotlightSettings", brightness, spotradius)
+    PlaySoundFrontend(-1, 'SELECT', 'HUD_FRONTEND_DEFAULT_SOUNDSET', false)
+    TriggerServerEvent('helicam:spotlightSettings', brightness, spotradius)
 end
 
-AddEventHandler("onClientResourceStart", function(resource)
-    if resource ~= cache.resource then return end
-    DecorRegister("Target", 3)
+AddEventHandler('onClientResourceStart', function(resource)
+    if resource ~= cache.resource then
+        return
+    end
+    DecorRegister('Target', 3)
 end)
 
-AddEventHandler("onClientResourceStop", function(resource)
-    if resource ~= cache.resource then return end
+AddEventHandler('onClientResourceStop', function(resource)
+    if resource ~= cache.resource then
+        return
+    end
     if helicamState.cam then
         RenderScriptCams(false, false, 0, 1, 0)
         DestroyCam(helicamState.cam, false)
@@ -96,7 +106,7 @@ local function RotAnglesToVec(rot)
 end
 
 local function ChangeVision()
-    PlaySoundFrontend(-1, "SELECT", "HUD_FRONTEND_DEFAULT_SOUNDSET", false)
+    PlaySoundFrontend(-1, 'SELECT', 'HUD_FRONTEND_DEFAULT_SOUNDSET', false)
     if vision_state == 0 then
         SetNightvision(true)
         vision_state = 1
@@ -124,10 +134,10 @@ local function HideHUDThisFrame()
     HideHelpTextThisFrame()
     HideHudAndRadarThisFrame()
     HideHudComponentThisFrame(19) -- weapon wheel
-    HideHudComponentThisFrame(1)  -- Wanted Stars
-    HideHudComponentThisFrame(2)  -- Weapon icon
-    HideHudComponentThisFrame(3)  -- Cash
-    HideHudComponentThisFrame(4)  -- MP CASH
+    HideHudComponentThisFrame(1) -- Wanted Stars
+    HideHudComponentThisFrame(2) -- Weapon icon
+    HideHudComponentThisFrame(3) -- Cash
+    HideHudComponentThisFrame(4) -- MP CASH
     HideHudComponentThisFrame(13) -- Cash Change
     HideHudComponentThisFrame(11) -- Floating Help Text
     HideHudComponentThisFrame(12) -- more floating help text
@@ -171,11 +181,13 @@ local function GetVehicleInView(cam)
 end
 
 local function RenderVehicleInfo(vehicle)
-    if not DoesEntityExist(vehicle) then return end
+    if not DoesEntityExist(vehicle) then
+        return
+    end
     local model = GetEntityModel(vehicle)
     local vehname = GetLabelText(GetDisplayNameFromVehicleModel(model))
     local licenseplate = GetVehicleNumberPlateText(vehicle)
-    local vehspeed = GetEntitySpeed(vehicle) * (speed_measure == "MPH" and 2.236936 or 3.6)
+    local vehspeed = GetEntitySpeed(vehicle) * (speed_measure == 'MPH' and 2.236936 or 3.6)
     SetTextFont(0)
     SetTextProportional(1)
     SetTextScale(0.0, vehicle_display == 0 and 0.49 or 0.55)
@@ -184,11 +196,13 @@ local function RenderVehicleInfo(vehicle)
     SetTextEdge(1, 0, 0, 0, 255)
     SetTextDropShadow()
     SetTextOutline()
-    SetTextEntry("STRING")
+    SetTextEntry('STRING')
     if vehicle_display == 0 then
-        AddTextComponentString(("Speed: %d %s\nModel: %s\nPlate: %s"):format(math.ceil(vehspeed), speed_measure, vehname, licenseplate))
+        AddTextComponentString(
+            ('Speed: %d %s\nModel: %s\nPlate: %s'):format(math.ceil(vehspeed), speed_measure, vehname, licenseplate)
+        )
     else
-        AddTextComponentString(("Model: %s\nPlate: %s"):format(vehname, licenseplate))
+        AddTextComponentString(('Model: %s\nPlate: %s'):format(vehname, licenseplate))
     end
     DrawText(0.45, 0.9)
 end
@@ -197,8 +211,8 @@ local function GetLocationLabel(coords)
     local streetHash = GetStreetNameAtCoord(coords.x, coords.y, coords.z)
     local street = GetStreetNameFromHashKey(streetHash)
     local zone = GetLabelText(GetNameOfZone(coords.x, coords.y, coords.z))
-    if street ~= "" then
-        return ("%s - %s"):format(street, zone)
+    if street ~= '' then
+        return ('%s - %s'):format(street, zone)
     end
     return zone
 end
@@ -230,7 +244,9 @@ local function GetDepartmentName(heli)
         end
 
         local name = liveries[livery]
-        if name then return name end
+        if name then
+            return name
+        end
     end
 
     return entry.name or Config.HUD.DefaultDepartmentName
@@ -239,23 +255,29 @@ end
 -- Prints what the game reports for the helicopter being sat in, so a department name that
 -- looks wrong on the display can be checked against config.lua. Console only, no side
 -- effects, safe to delete.
-RegisterCommand("helicam_dept", function()
+RegisterCommand('helicam_dept', function()
     local vehicle = cache.vehicle
 
     if not vehicle then
-        print("[helicam] Not in a vehicle.")
+        print('[helicam] Not in a vehicle.')
 
         return
     end
 
     local model = GetEntityModel(vehicle)
 
-    print(("[helicam] model hash %d, in Config.HeliModels: %s, GetVehicleLivery: %d, modkit livery: %d, name on display: %s")
-        :format(model, lib.table.contains(heliModels, model), GetVehicleLivery(vehicle),
-            GetVehicleMod(vehicle, 48), GetDepartmentName(vehicle)))
+    print(
+        ('[helicam] model hash %d, in Config.HeliModels: %s, GetVehicleLivery: %d, modkit livery: %d, name on display: %s'):format(
+            model,
+            lib.table.contains(heliModels, model),
+            GetVehicleLivery(vehicle),
+            GetVehicleMod(vehicle, 48),
+            GetDepartmentName(vehicle)
+        )
+    )
 end, false)
 
-local cardinalPoints = { "N", "NE", "E", "SE", "S", "SW", "W", "NW" }
+local cardinalPoints = { 'N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW' }
 local function GetCardinalDirection(heading)
     local index = math.floor((heading % 360.0) / 45.0 + 0.5) % 8 + 1
     return cardinalPoints[index]
@@ -275,7 +297,7 @@ local function GetVehicleTravelInfo(vehicle)
     local cross = GetStreetNameFromHashKey(crossHash)
 
     local ok, postal = false, nil
-    if GetResourceState("nearest-postal") == "started" then
+    if GetResourceState('nearest-postal') == 'started' then
         ok, postal = pcall(function()
             return exports['nearest-postal']:getPostalAtCoords(coords.x, coords.y)
         end)
@@ -283,9 +305,9 @@ local function GetVehicleTravelInfo(vehicle)
 
     local info = {
         direction = GetCardinalDirection(GetEntityHeading(vehicle)),
-        street = street ~= "" and street or "---",
-        cross = cross ~= "" and cross or "---",
-        postal = (ok and postal) or "---",
+        street = street ~= '' and street or '---',
+        cross = cross ~= '' and cross or '---',
+        postal = (ok and postal) or '---',
     }
 
     travelInfoCache.vehicle = vehicle
@@ -319,18 +341,18 @@ local function RenderHeliHUD(heli, cam)
     if locked and DoesEntityExist(locked) then
         travelInfo = GetVehicleTravelInfo(locked)
     else
-        travelInfo = { direction = "---", street = "---", cross = "---", postal = "---" }
+        travelInfo = { direction = '---', street = '---', cross = '---', postal = '---' }
     end
 
     local elevationText, slantRangeText, targetLocation
     if groundHit then
-        elevationText = ("%d FT"):format(math.floor(groundHit.z * 3.28084))
-        slantRangeText = ("%d M"):format(math.floor(#(heliCoords - groundHit)))
+        elevationText = ('%d FT'):format(math.floor(groundHit.z * 3.28084))
+        slantRangeText = ('%d M'):format(math.floor(#(heliCoords - groundHit)))
         targetLocation = GetLocationLabel(groundHit)
     else
-        elevationText = "--- FT"
-        slantRangeText = "--- M"
-        targetLocation = "---"
+        elevationText = '--- FT'
+        slantRangeText = '--- M'
+        targetLocation = '---'
     end
 
     local day, month, year = GetClockDayOfMonth(), GetClockMonth() + 1, GetClockYear()
@@ -342,17 +364,22 @@ local function RenderHeliHUD(heli, cam)
     SetTextColour(255, 255, 255, 255)
     SetTextDropShadow()
     SetTextOutline()
-    SetTextEntry("STRING")
-    AddTextComponentString((
-        "%s\n%s\nSPD   %d KTS   HDG   %03d °T\nALT   %d FT\n\n%02d/%02d/%02d\n%02d:%02d:%02d Z"
-    ):format(
-        GetDepartmentName(heli),
-        GetLocationLabel(heliCoords),
-        math.floor(heliSpeed), math.floor(heliHeading),
-        math.floor(heliAlt),
-        day, month, year % 100,
-        hour, minute, second
-    ))
+    SetTextEntry('STRING')
+    AddTextComponentString(
+        ('%s\n%s\nSPD   %d KTS   HDG   %03d °T\nALT   %d FT\n\n%02d/%02d/%02d\n%02d:%02d:%02d Z'):format(
+            GetDepartmentName(heli),
+            GetLocationLabel(heliCoords),
+            math.floor(heliSpeed),
+            math.floor(heliHeading),
+            math.floor(heliAlt),
+            day,
+            month,
+            year % 100,
+            hour,
+            minute,
+            second
+        )
+    )
     DrawText(0.04, 0.03)
 
     SetTextFont(4)
@@ -363,18 +390,28 @@ local function RenderHeliHUD(heli, cam)
     SetTextOutline()
     SetTextJustification(2) -- right-aligned
     SetTextWrap(0.0, 0.96)
-    SetTextEntry("STRING")
-    AddTextComponentString((
-        "%s\nDIR   %s   RD   %s\nXST   %s   PSTL   %s\nELV   %s\nSLT   %s"
-    ):format(targetLocation, travelInfo.direction, travelInfo.street, travelInfo.cross, travelInfo.postal, elevationText, slantRangeText))
+    SetTextEntry('STRING')
+    AddTextComponentString(
+        ('%s\nDIR   %s   RD   %s\nXST   %s   PSTL   %s\nELV   %s\nSLT   %s'):format(
+            targetLocation,
+            travelInfo.direction,
+            travelInfo.street,
+            travelInfo.cross,
+            travelInfo.postal,
+            elevationText,
+            slantRangeText
+        )
+    )
     DrawText(0.0, 0.03)
 end
 
 -- Keeps a locked vehicle from despawning. Vehicles that are already mission entities
 -- (e.g. a player's own car) are left as they are.
 local function FlagTarget(vehicle)
-    DecorSetInt(vehicle, "Target", 2)
-    if IsEntityAMissionEntity(vehicle) then return end
+    DecorSetInt(vehicle, 'Target', 2)
+    if IsEntityAMissionEntity(vehicle) then
+        return
+    end
 
     NetworkRequestControlOfEntity(vehicle)
     local attempts = 0
@@ -382,7 +419,9 @@ local function FlagTarget(vehicle)
         Wait(0)
         attempts = attempts + 1
     end
-    if not DoesEntityExist(vehicle) or not NetworkHasControlOfEntity(vehicle) then return end
+    if not DoesEntityExist(vehicle) or not NetworkHasControlOfEntity(vehicle) then
+        return
+    end
 
     SetNetworkIdCanMigrate(VehToNet(vehicle), true)
     SetEntityAsMissionEntity(vehicle, true, true)
@@ -391,7 +430,7 @@ end
 
 local function ClearTargetFlags()
     if target_vehicle and DoesEntityExist(target_vehicle) then
-        DecorRemove(target_vehicle, "Target")
+        DecorRemove(target_vehicle, 'Target')
         if target_flagged then
             SetEntityAsMissionEntity(target_vehicle, false, true)
         end
@@ -403,8 +442,8 @@ local function ReleaseTarget()
     ClearTargetFlags()
 
     local spot = currentSpot()
-    if spot and spot.mode == "tracking" and spot.operator == cache.serverId then
-        requestSpotlight("off")
+    if spot and spot.mode == 'tracking' and spot.operator == cache.serverId then
+        requestSpotlight('off')
     end
 
     target_vehicle = nil
@@ -413,7 +452,7 @@ local function ReleaseTarget()
 end
 
 local function BuildFreeCam(heli, rot, saved_fov)
-    local cam = CreateCam("DEFAULT_SCRIPTED_FLY_CAMERA", true)
+    local cam = CreateCam('DEFAULT_SCRIPTED_FLY_CAMERA', true)
     AttachCamToEntity(cam, heli, 0.0, 0.0, -1.5, true)
     SetCamRot(cam, rot, 2)
     SetCamFov(cam, saved_fov)
@@ -432,21 +471,21 @@ local function startHelicamLoop(heli)
         TriggerEvent(eventName, false)
     end
 
-    SetTimecycleModifier("heliGunCam")
+    SetTimecycleModifier('heliGunCam')
     SetTimecycleModifierStrength(0.3)
 
-    local scaleform = RequestScaleformMovie("HELI_CAM")
+    local scaleform = RequestScaleformMovie('HELI_CAM')
     while not HasScaleformMovieLoaded(scaleform) do
         Wait(0)
     end
 
-    local cam = CreateCam("DEFAULT_SCRIPTED_FLY_CAMERA", true)
+    local cam = CreateCam('DEFAULT_SCRIPTED_FLY_CAMERA', true)
     AttachCamToEntity(cam, heli, 0.0, 0.0, -1.5, true)
     SetCamRot(cam, 0.0, 0.0, GetEntityHeading(heli))
     SetCamFov(cam, fov)
     RenderScriptCams(true, false, 0, 1, 0)
 
-    PushScaleformMovieFunction(scaleform, "SET_CAM_LOGO")
+    PushScaleformMovieFunction(scaleform, 'SET_CAM_LOGO')
     PushScaleformMovieFunctionParameterInt(0) -- 0 = no logo, 1 = LSPD
     PopScaleformMovieFunctionVoid()
 
@@ -455,15 +494,23 @@ local function startHelicamLoop(heli)
     -- Re-entering the camera: pick the lock back up if the target is still around and in range.
     -- target_vehicle outlives the camera (the overlay and the tracking spotlight use it), so the
     -- lock has to be restored here or the camera comes back free while the target is still held.
-    if target_vehicle and DoesEntityExist(target_vehicle)
-        and #(GetEntityCoords(heli) - GetEntityCoords(target_vehicle)) <= maxtargetdistance then
+    if
+        target_vehicle
+        and DoesEntityExist(target_vehicle)
+        and #(GetEntityCoords(heli) - GetEntityCoords(target_vehicle)) <= maxtargetdistance
+    then
         helicamState.locked_on_vehicle = target_vehicle
         PointCamAtEntity(cam, target_vehicle, 0.0, 0.0, 0.0, true)
     else
         helicamState.locked_on_vehicle = nil
     end
 
-    while helicam and not IsEntityDead(lPed) and GetVehiclePedIsIn(lPed) == heli and GetEntityHeightAboveGround(heli) >= 1.5 do
+    while
+        helicam
+        and not IsEntityDead(lPed)
+        and GetVehiclePedIsIn(lPed) == heli
+        and GetEntityHeightAboveGround(heli) >= 1.5
+    do
         -- Sync cam reference in case an onPressed callback swapped it (e.g. lock-off rebuilds cam)
         cam = helicamState.cam
 
@@ -478,7 +525,7 @@ local function startHelicamLoop(heli)
                 -- Auto-release if target flies out of range
                 local dist = #(GetEntityCoords(heli) - GetEntityCoords(locked))
                 if dist > maxtargetdistance then
-                    PlaySoundFrontend(-1, "SELECT", "HUD_FRONTEND_DEFAULT_SOUNDSET", false)
+                    PlaySoundFrontend(-1, 'SELECT', 'HUD_FRONTEND_DEFAULT_SOUNDSET', false)
                     ReleaseTarget()
                     -- Rebuild free cam at current angle
                     local rot = GetCamRot(cam, 2)
@@ -503,7 +550,7 @@ local function startHelicamLoop(heli)
         HideHUDThisFrame()
         RenderHeliHUD(heli, cam)
 
-        PushScaleformMovieFunction(scaleform, "SET_ALT_FOV_HEADING")
+        PushScaleformMovieFunction(scaleform, 'SET_ALT_FOV_HEADING')
         PushScaleformMovieFunctionParameterFloat(GetEntityCoords(heli).z)
         PushScaleformMovieFunctionParameterFloat(zoomvalue)
         PushScaleformMovieFunctionParameterFloat(GetCamRot(cam, 2).z)
@@ -511,7 +558,7 @@ local function startHelicamLoop(heli)
         DrawScaleformMovieFullscreen(scaleform, 255, 255, 255, 255)
 
         local spot = Entity(heli).state.helicamSpotlight
-        if spot and spot.mode == "manual" and spot.operator == cache.serverId then
+        if spot and spot.mode == 'manual' and spot.operator == cache.serverId then
             local forward_vector = RotAnglesToVec(GetCamRot(cam, 2))
             local camcoords = GetCamCoord(cam)
             DrawSpotLight(camcoords, forward_vector, 255, 255, 255, 800.0, 10.0, brightness, spotradius, 1.0, 1.0)
@@ -521,7 +568,7 @@ local function startHelicamLoop(heli)
             if now - lastAimSent >= AIM_SEND_INTERVAL then
                 lastAimSent = now
                 local aim = GetCrosshairGroundHit(cam) or (camcoords + forward_vector * 800.0)
-                TriggerServerEvent("helicam:aim", aim)
+                TriggerServerEvent('helicam:aim', aim)
             end
         end
 
@@ -534,11 +581,11 @@ local function startHelicamLoop(heli)
     end
     -- Manual spotlight still on: switch to tracking if a vehicle is locked, otherwise off
     local spot = currentSpot()
-    if spot and spot.mode == "manual" and spot.operator == cache.serverId then
+    if spot and spot.mode == 'manual' and spot.operator == cache.serverId then
         if target_vehicle and DoesEntityExist(target_vehicle) and GetVehiclePedIsIn(lPed) == heli then
-            requestSpotlight("tracking")
+            requestSpotlight('tracking')
         else
-            requestSpotlight("off")
+            requestSpotlight('off')
         end
     end
     helicam = false
@@ -563,7 +610,9 @@ end
 -- Used both for leaving the seat and for sitting down in something that is not one of the
 -- helicopters in Config.HeliModels.
 local function LeftHelicopter()
-    if helicam then helicam = false end -- signals startHelicamLoop to exit
+    if helicam then
+        helicam = false
+    end -- signals startHelicamLoop to exit
     ClearTargetFlags()
     target_vehicle = nil
     target_plate = nil
@@ -575,7 +624,7 @@ local function LeftHelicopter()
     end
 end
 
-lib.onCache("vehicle", function(vehicle)
+lib.onCache('vehicle', function(vehicle)
     -- Left the vehicle. The server switches the spotlight off.
     if not vehicle then
         LeftHelicopter()
@@ -592,12 +641,14 @@ lib.onCache("vehicle", function(vehicle)
         return
     end
 
-	for _, keybind in ipairs(helicamKeybinds) do
-		keybind:disable(false)
-	end
+    for _, keybind in ipairs(helicamKeybinds) do
+        keybind:disable(false)
+    end
     currentHeli = vehicle
 
-    if helicamThreadRunning then return end
+    if helicamThreadRunning then
+        return
+    end
     helicamThreadRunning = true
 
     CreateThread(function()
@@ -606,7 +657,7 @@ lib.onCache("vehicle", function(vehicle)
             if not helicam and target_vehicle then
                 local dist = #(GetEntityCoords(currentHeli) - GetEntityCoords(target_vehicle))
                 if dist > maxtargetdistance then
-                    PlaySoundFrontend(-1, "SELECT", "HUD_FRONTEND_DEFAULT_SOUNDSET", false)
+                    PlaySoundFrontend(-1, 'SELECT', 'HUD_FRONTEND_DEFAULT_SOUNDSET', false)
                     ReleaseTarget()
                 end
             end
@@ -636,100 +687,114 @@ end)
 
 helicamKeybinds[#helicamKeybinds + 1] = lib.addKeybind({
     name = 'toggle_helicam',
-    description = Config.Keybinds["toggle_helicam"].description,
-    defaultKey = Config.Keybinds["toggle_helicam"].defaultKey,
-    defaultMapper = Config.Keybinds["toggle_helicam"].defaultMapper,
-	disabled = true,
+    description = Config.Keybinds['toggle_helicam'].description,
+    defaultKey = Config.Keybinds['toggle_helicam'].defaultKey,
+    defaultMapper = Config.Keybinds['toggle_helicam'].defaultMapper,
+    disabled = true,
     onPressed = function()
-        if not currentHeli then return end
-        if GetEntityHeightAboveGround(currentHeli) < 1.5 then return end
-        PlaySoundFrontend(-1, "SELECT", "HUD_FRONTEND_DEFAULT_SOUNDSET", false)
+        if not currentHeli then
+            return
+        end
+        if GetEntityHeightAboveGround(currentHeli) < 1.5 then
+            return
+        end
+        PlaySoundFrontend(-1, 'SELECT', 'HUD_FRONTEND_DEFAULT_SOUNDSET', false)
         if helicam then
             helicam = false -- signals startHelicamLoop to exit
         else
             helicam = true -- thread will pick this up and call startHelicamLoop
         end
-    end
+    end,
 })
 
 helicamKeybinds[#helicamKeybinds + 1] = lib.addKeybind({
     name = 'toggle_vision',
-    description = Config.Keybinds["toggle_vision"].description,
-    defaultMapper = Config.Keybinds["toggle_vision"].defaultMapper,
-    defaultKey = Config.Keybinds["toggle_vision"].defaultKey,
-	disabled = true,
+    description = Config.Keybinds['toggle_vision'].description,
+    defaultMapper = Config.Keybinds['toggle_vision'].defaultMapper,
+    defaultKey = Config.Keybinds['toggle_vision'].defaultKey,
+    disabled = true,
     onPressed = function()
-        if not currentHeli or not helicam then return end
+        if not currentHeli or not helicam then
+            return
+        end
         ChangeVision()
-    end
+    end,
 })
 
 helicamKeybinds[#helicamKeybinds + 1] = lib.addKeybind({
     name = 'toggle_display',
-    description = Config.Keybinds["toggle_display"].description,
-    defaultKey = Config.Keybinds["toggle_display"].defaultKey,
-    defaultMapper = Config.Keybinds["toggle_display"].defaultMapper,
-	disabled = true,
+    description = Config.Keybinds['toggle_display'].description,
+    defaultKey = Config.Keybinds['toggle_display'].defaultKey,
+    defaultMapper = Config.Keybinds['toggle_display'].defaultMapper,
+    disabled = true,
     onPressed = function()
-        if not currentHeli then return end
+        if not currentHeli then
+            return
+        end
         ChangeDisplay()
-    end
+    end,
 })
 
 helicamKeybinds[#helicamKeybinds + 1] = lib.addKeybind({
     name = 'toggle_spotlight',
-    description = Config.Keybinds["toggle_spotlight"].description,
-    defaultKey = Config.Keybinds["toggle_spotlight"].defaultKey,
-    defaultMapper = Config.Keybinds["toggle_spotlight"].defaultMapper,
-	disabled = true,
+    description = Config.Keybinds['toggle_spotlight'].description,
+    defaultKey = Config.Keybinds['toggle_spotlight'].defaultKey,
+    defaultMapper = Config.Keybinds['toggle_spotlight'].defaultMapper,
+    disabled = true,
     onPressed = function()
-        if not currentHeli then return end
+        if not currentHeli then
+            return
+        end
 
         local spot = currentSpot()
-        local mode = spot and spot.mode or "off"
+        local mode = spot and spot.mode or 'off'
 
         if helicam then
             -- Inside helicam (any seat): toggle the manual spotlight that follows the camera
-            PlaySoundFrontend(-1, "SELECT", "HUD_FRONTEND_DEFAULT_SOUNDSET", false)
-            if mode == "manual" and spot.operator == cache.serverId then
-                requestSpotlight("off")
+            PlaySoundFrontend(-1, 'SELECT', 'HUD_FRONTEND_DEFAULT_SOUNDSET', false)
+            if mode == 'manual' and spot.operator == cache.serverId then
+                requestSpotlight('off')
             else
                 lastAimSent = 0
-                requestSpotlight("manual")
+                requestSpotlight('manual')
             end
             return
         end
 
         -- Outside helicam: pilot only
-        if GetPedInVehicleSeat(currentHeli, -1) ~= cache.ped then return end
-        PlaySoundFrontend(-1, "SELECT", "HUD_FRONTEND_DEFAULT_SOUNDSET", false)
-
-        if mode == "tracking" then
-            TriggerServerEvent("helicam:pauseSpotlight", not spot.paused)
-        elseif target_vehicle and DoesEntityExist(target_vehicle) then
-            requestSpotlight("tracking")
-        elseif mode == "off" then
-            requestSpotlight("forward")
-        else
-            requestSpotlight("off")
+        if GetPedInVehicleSeat(currentHeli, -1) ~= cache.ped then
+            return
         end
-    end
+        PlaySoundFrontend(-1, 'SELECT', 'HUD_FRONTEND_DEFAULT_SOUNDSET', false)
+
+        if mode == 'tracking' then
+            TriggerServerEvent('helicam:pauseSpotlight', not spot.paused)
+        elseif target_vehicle and DoesEntityExist(target_vehicle) then
+            requestSpotlight('tracking')
+        elseif mode == 'off' then
+            requestSpotlight('forward')
+        else
+            requestSpotlight('off')
+        end
+    end,
 })
 
 helicamKeybinds[#helicamKeybinds + 1] = lib.addKeybind({
     name = 'toggle_lock_on',
-    description = Config.Keybinds["toggle_lock_on"].description,
-    defaultKey = Config.Keybinds["toggle_lock_on"].defaultKey,
-    defaultMapper = Config.Keybinds["toggle_lock_on"].defaultMapper,
-	disabled = true,
+    description = Config.Keybinds['toggle_lock_on'].description,
+    defaultKey = Config.Keybinds['toggle_lock_on'].defaultKey,
+    defaultMapper = Config.Keybinds['toggle_lock_on'].defaultMapper,
+    disabled = true,
     onPressed = function()
-        if not currentHeli then return end
+        if not currentHeli then
+            return
+        end
 
         if helicam then
             local locked = helicamState.locked_on_vehicle
             if locked then
                 -- Release lock
-                PlaySoundFrontend(-1, "SELECT", "HUD_FRONTEND_DEFAULT_SOUNDSET", false)
+                PlaySoundFrontend(-1, 'SELECT', 'HUD_FRONTEND_DEFAULT_SOUNDSET', false)
                 ReleaseTarget()
                 -- Rebuild free cam so we can pan freely again
                 local cam = helicamState.cam
@@ -742,14 +807,18 @@ helicamKeybinds[#helicamKeybinds + 1] = lib.addKeybind({
             else
                 -- Lock on to whatever vehicle is in the camera's crosshair
                 local cam = helicamState.cam
-                if not cam then return end
+                if not cam then
+                    return
+                end
                 local detected = GetVehicleInView(cam)
-                if not detected then return end
+                if not detected then
+                    return
+                end
 
-                PlaySoundFrontend(-1, "SELECT", "HUD_FRONTEND_DEFAULT_SOUNDSET", false)
+                PlaySoundFrontend(-1, 'SELECT', 'HUD_FRONTEND_DEFAULT_SOUNDSET', false)
 
                 local spot = currentSpot()
-                local wasTracking = spot and spot.mode == "tracking" and spot.operator == cache.serverId
+                local wasTracking = spot and spot.mode == 'tracking' and spot.operator == cache.serverId
                 local wasPaused = wasTracking and spot.paused
 
                 -- Drop the previous target before taking the new one
@@ -762,86 +831,100 @@ helicamKeybinds[#helicamKeybinds + 1] = lib.addKeybind({
 
                 if wasTracking then
                     -- Re-target the tracking spotlight to the new vehicle
-                    requestSpotlight(wasPaused and "off" or "tracking")
+                    requestSpotlight(wasPaused and 'off' or 'tracking')
                 end
             end
         else
             -- Outside helicam: manually release target
-            if not target_vehicle then return end
-            PlaySoundFrontend(-1, "SELECT", "HUD_FRONTEND_DEFAULT_SOUNDSET", false)
+            if not target_vehicle then
+                return
+            end
+            PlaySoundFrontend(-1, 'SELECT', 'HUD_FRONTEND_DEFAULT_SOUNDSET', false)
             ReleaseTarget()
         end
-    end
+    end,
 })
 
 helicamKeybinds[#helicamKeybinds + 1] = lib.addKeybind({
     name = 'toggle_rappel',
-    description = Config.Keybinds["toggle_rappel"].description,
-    defaultKey = Config.Keybinds["toggle_rappel"].defaultKey,
-    defaultMapper = Config.Keybinds["toggle_rappel"].defaultMapper,
-	disabled = true,
+    description = Config.Keybinds['toggle_rappel'].description,
+    defaultKey = Config.Keybinds['toggle_rappel'].defaultKey,
+    defaultMapper = Config.Keybinds['toggle_rappel'].defaultMapper,
+    disabled = true,
     onPressed = function()
-        if not currentHeli then return end
-        if GetEntityHeightAboveGround(currentHeli) < 1.5 then return end
+        if not currentHeli then
+            return
+        end
+        if GetEntityHeightAboveGround(currentHeli) < 1.5 then
+            return
+        end
         local lPed = cache.ped
         if GetPedInVehicleSeat(currentHeli, 1) == lPed or GetPedInVehicleSeat(currentHeli, 2) == lPed then
-            PlaySoundFrontend(-1, "SELECT", "HUD_FRONTEND_DEFAULT_SOUNDSET", false)
+            PlaySoundFrontend(-1, 'SELECT', 'HUD_FRONTEND_DEFAULT_SOUNDSET', false)
             TaskRappelFromHeli(lPed, 1)
         else
-            SetNotificationTextEntry("STRING")
+            SetNotificationTextEntry('STRING')
             AddTextComponentString("~r~Can't rappel from this seat")
             DrawNotification(false, false)
-            PlaySoundFrontend(-1, "5_Second_Timer", "DLC_HEISTS_GENERAL_FRONTEND_SOUNDS", false)
+            PlaySoundFrontend(-1, '5_Second_Timer', 'DLC_HEISTS_GENERAL_FRONTEND_SOUNDS', false)
         end
-    end
+    end,
 })
 
 helicamKeybinds[#helicamKeybinds + 1] = lib.addKeybind({
     name = 'spotlight_light_up',
-    description = Config.Keybinds["spotlight_light_up"].description,
-    defaultKey = Config.Keybinds["spotlight_light_up"].defaultKey,
-    defaultMapper = Config.Keybinds["spotlight_light_up"].defaultMapper,
-	disabled = true,
+    description = Config.Keybinds['spotlight_light_up'].description,
+    defaultKey = Config.Keybinds['spotlight_light_up'].defaultKey,
+    defaultMapper = Config.Keybinds['spotlight_light_up'].defaultMapper,
+    disabled = true,
     onPressed = function()
-        if not currentHeli then return end
+        if not currentHeli then
+            return
+        end
         adjustSpotlight(1.0, 0.0)
-    end
+    end,
 })
 
 helicamKeybinds[#helicamKeybinds + 1] = lib.addKeybind({
     name = 'spotlight_light_down',
-    description = Config.Keybinds["spotlight_light_down"].description,
-    defaultKey = Config.Keybinds["spotlight_light_down"].defaultKey,
-    defaultMapper = Config.Keybinds["spotlight_light_down"].defaultMapper,
-	disabled = true,
+    description = Config.Keybinds['spotlight_light_down'].description,
+    defaultKey = Config.Keybinds['spotlight_light_down'].defaultKey,
+    defaultMapper = Config.Keybinds['spotlight_light_down'].defaultMapper,
+    disabled = true,
     onPressed = function()
-        if not currentHeli then return end
+        if not currentHeli then
+            return
+        end
         adjustSpotlight(-1.0, 0.0)
-    end
+    end,
 })
 
 helicamKeybinds[#helicamKeybinds + 1] = lib.addKeybind({
     name = 'spotlight_radius_up',
-    description = Config.Keybinds["spotlight_radius_up"].description,
-    defaultKey = Config.Keybinds["spotlight_radius_up"].defaultKey,
-    defaultMapper = Config.Keybinds["spotlight_radius_up"].defaultMapper,
-	disabled = true,
+    description = Config.Keybinds['spotlight_radius_up'].description,
+    defaultKey = Config.Keybinds['spotlight_radius_up'].defaultKey,
+    defaultMapper = Config.Keybinds['spotlight_radius_up'].defaultMapper,
+    disabled = true,
     onPressed = function()
-        if not currentHeli then return end
+        if not currentHeli then
+            return
+        end
         adjustSpotlight(0.0, 1.0)
-    end
+    end,
 })
 
 helicamKeybinds[#helicamKeybinds + 1] = lib.addKeybind({
     name = 'spotlight_radius_down',
-    description = Config.Keybinds["spotlight_radius_down"].description,
-    defaultKey = Config.Keybinds["spotlight_radius_down"].defaultKey,
-    defaultMapper = Config.Keybinds["spotlight_radius_down"].defaultMapper,
-	disabled = true,
+    description = Config.Keybinds['spotlight_radius_down'].description,
+    defaultKey = Config.Keybinds['spotlight_radius_down'].defaultKey,
+    defaultMapper = Config.Keybinds['spotlight_radius_down'].defaultMapper,
+    disabled = true,
     onPressed = function()
-        if not currentHeli then return end
+        if not currentHeli then
+            return
+        end
         adjustSpotlight(0.0, -1.0)
-    end
+    end,
 })
 
 ---=========================
@@ -852,20 +935,24 @@ helicamKeybinds[#helicamKeybinds + 1] = lib.addKeybind({
 -- target is streamed here, its real position is used instead.
 
 local BEAM_INTERVAL = 100 -- ms between updates from the server (STREAM_INTERVAL in server.lua)
-local BEAM_TIMEOUT = 500  -- ms without an update before a beam is dropped
+local BEAM_TIMEOUT = 500 -- ms without an update before a beam is dropped
 
 local beams = {} -- [heli netId] = beam
 local beamThreadRunning = false
 
 local function blend(from, to, updated, now)
     local t = (now - updated) / BEAM_INTERVAL
-    if t >= 1.0 then return to end
+    if t >= 1.0 then
+        return to
+    end
     return from + (to - from) * t
 end
 
 local function drawBeam(netID, beam, now)
     -- the operator draws their own manual beam straight from the camera in the helicam loop
-    if beam.mode == "manual" and beam.operator == cache.serverId then return end
+    if beam.mode == 'manual' and beam.operator == cache.serverId then
+        return
+    end
 
     local origin
     if NetworkDoesEntityExistWithNetworkId(netID) then
@@ -876,15 +963,32 @@ local function drawBeam(netID, beam, now)
     end
     origin = origin or blend(beam.heliFrom, beam.heliTo, beam.updated, now)
 
-    if beam.mode == "manual" then
+    if beam.mode == 'manual' then
         origin = origin + vector3(0.0, 0.0, -1.5)
         local direction = blend(beam.aimFrom, beam.aimTo, beam.updated, now) - origin
         local length = #direction
-        if length < 0.1 then return end
+        if length < 0.1 then
+            return
+        end
         direction = direction / length
 
-        DrawSpotLight(origin.x, origin.y, origin.z, direction.x, direction.y, direction.z,
-            255, 255, 255, 800.0, 10.0, beam.brightness, beam.radius, 1.0, 1.0)
+        DrawSpotLight(
+            origin.x,
+            origin.y,
+            origin.z,
+            direction.x,
+            direction.y,
+            direction.z,
+            255,
+            255,
+            255,
+            800.0,
+            10.0,
+            beam.brightness,
+            beam.radius,
+            1.0,
+            1.0
+        )
         return
     end
 
@@ -899,15 +1003,34 @@ local function drawBeam(netID, beam, now)
 
     local direction = targetCoords - origin
     local length = #direction
-    if length < 0.1 then return end
+    if length < 0.1 then
+        return
+    end
     direction = direction / length
 
-    DrawSpotLight(origin.x, origin.y, origin.z, direction.x, direction.y, direction.z,
-        255, 255, 255, length + 20.0, 10.0, beam.brightness, beam.radius, 1.0, 0.0)
+    DrawSpotLight(
+        origin.x,
+        origin.y,
+        origin.z,
+        direction.x,
+        direction.y,
+        direction.z,
+        255,
+        255,
+        255,
+        length + 20.0,
+        10.0,
+        beam.brightness,
+        beam.radius,
+        1.0,
+        0.0
+    )
 end
 
 local function startBeamThread()
-    if beamThreadRunning then return end
+    if beamThreadRunning then
+        return
+    end
     beamThreadRunning = true
 
     CreateThread(function()
@@ -929,33 +1052,40 @@ local function startBeamThread()
     end)
 end
 
-RegisterNetEvent("helicam:beam", function(netID, mode, operator, heliCoords, aim, beamBrightness, beamRadius, targetNetID)
-    if source == "" then return end
-    if type(heliCoords) ~= "vector3" or type(aim) ~= "vector3" then return end
+RegisterNetEvent(
+    'helicam:beam',
+    function(netID, mode, operator, heliCoords, aim, beamBrightness, beamRadius, targetNetID)
+        if source == '' then
+            return
+        end
+        if type(heliCoords) ~= 'vector3' or type(aim) ~= 'vector3' then
+            return
+        end
 
-    local now = GetGameTimer()
-    local beam = beams[netID]
+        local now = GetGameTimer()
+        local beam = beams[netID]
 
-    if beam and beam.mode == mode then
-        -- carry on from wherever the blend currently is, so there is no jump
-        beam.heliFrom = blend(beam.heliFrom, beam.heliTo, beam.updated, now)
-        beam.aimFrom = blend(beam.aimFrom, beam.aimTo, beam.updated, now)
-    else
-        beam = { heliFrom = heliCoords, aimFrom = aim }
-        beams[netID] = beam
+        if beam and beam.mode == mode then
+            -- carry on from wherever the blend currently is, so there is no jump
+            beam.heliFrom = blend(beam.heliFrom, beam.heliTo, beam.updated, now)
+            beam.aimFrom = blend(beam.aimFrom, beam.aimTo, beam.updated, now)
+        else
+            beam = { heliFrom = heliCoords, aimFrom = aim }
+            beams[netID] = beam
+        end
+
+        beam.mode = mode
+        beam.operator = operator
+        beam.heliTo = heliCoords
+        beam.aimTo = aim
+        beam.brightness = (tonumber(beamBrightness) or 1.0) + 0.0
+        beam.radius = (tonumber(beamRadius) or 4.0) + 0.0
+        beam.target = targetNetID
+        beam.updated = now
+
+        startBeamThread()
     end
-
-    beam.mode = mode
-    beam.operator = operator
-    beam.heliTo = heliCoords
-    beam.aimTo = aim
-    beam.brightness = (tonumber(beamBrightness) or 1.0) + 0.0
-    beam.radius = (tonumber(beamRadius) or 4.0) + 0.0
-    beam.target = targetNetID
-    beam.updated = now
-
-    startBeamThread()
-end)
+)
 
 ---=========================
 --- Forward Searchlight	====
@@ -966,7 +1096,9 @@ local forwardLights = {} -- [bagName] = GetGameTimer() the helicopter was last s
 local forwardThreadRunning = false
 
 local function startForwardThread()
-    if forwardThreadRunning then return end
+    if forwardThreadRunning then
+        return
+    end
     forwardThreadRunning = true
 
     CreateThread(function()
@@ -978,7 +1110,7 @@ local function startForwardThread()
 
                 if heli ~= 0 and DoesEntityExist(heli) then
                     local spot = Entity(heli).state.helicamSpotlight
-                    if not spot or spot.mode ~= "forward" then
+                    if not spot or spot.mode ~= 'forward' then
                         -- switched off, or a different entity is using this bag name now
                         forwardLights[bagName] = nil
                     else
@@ -1001,7 +1133,7 @@ local function startForwardThread()
 end
 
 local function setForwardLight(bagName, value)
-    if value and value.mode == "forward" then
+    if value and value.mode == 'forward' then
         forwardLights[bagName] = GetGameTimer()
         startForwardThread()
         return
@@ -1016,25 +1148,29 @@ local function setForwardLight(bagName, value)
     end
 end
 
-AddStateBagChangeHandler("helicamSpotlight", nil, function(bagName, _, value)
-    if bagName:sub(1, 7) ~= "entity:" then return end
+AddStateBagChangeHandler('helicamSpotlight', nil, function(bagName, _, value)
+    if bagName:sub(1, 7) ~= 'entity:' then
+        return
+    end
     setForwardLight(bagName, value)
 end)
 
 -- Pick up searchlights that were already on when this resource (re)started.
 CreateThread(function()
     Wait(1000)
-    for _, vehicle in ipairs(GetGamePool("CVehicle")) do
+    for _, vehicle in ipairs(GetGamePool('CVehicle')) do
         if NetworkGetEntityIsNetworked(vehicle) then
             local value = Entity(vehicle).state.helicamSpotlight
             if value then
-                setForwardLight(("entity:%d"):format(NetworkGetNetworkIdFromEntity(vehicle)), value)
+                setForwardLight(('entity:%d'):format(NetworkGetNetworkIdFromEntity(vehicle)), value)
             end
         end
     end
 end)
 
-AddEventHandler("onClientResourceStop", function(resource)
-    if resource ~= cache.resource then return end
+AddEventHandler('onClientResourceStop', function(resource)
+    if resource ~= cache.resource then
+        return
+    end
     ClearTargetFlags()
 end)
